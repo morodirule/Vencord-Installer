@@ -10,7 +10,6 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-	"path/filepath"
 	path "path/filepath"
 	"strings"
 )
@@ -51,7 +50,7 @@ func init() {
 				if home == "" {
 					home = os.Getenv("USERPROFILE")
 				}
-				configDir = filepath.Join(home, ".config")
+				configDir = path.Join(home, ".config")
 			}
 		}
 		BaseDir = path.Join(configDir, "Vencord")
@@ -60,7 +59,7 @@ func init() {
 	// The patcher path is baked into app.asar as require("<path>"). It must
 	// be absolute, otherwise Discord fails to start with
 	// "Cannot find module '.config\Vencord\dist\patcher.js'".
-	if abs, err := filepath.Abs(BaseDir); err == nil {
+	if abs, err := path.Abs(BaseDir); err == nil {
 		BaseDir = abs
 		FilesDir = path.Join(BaseDir, "dist")
 	} else {
@@ -84,6 +83,7 @@ type DiscordInstall struct {
 	isPatched     bool
 	isFlatpak     bool
 	isOpenAsar    *bool
+	relaunchInfo  *RunningDiscord
 }
 
 //region Patch
@@ -150,14 +150,7 @@ func (di *DiscordInstall) patch() error {
 	di.isPatched = true
 
 	if di.isFlatpak {
-		pathElements := strings.Split(di.path, "/")
-		var name string
-		for _, e := range pathElements {
-			if strings.HasPrefix(e, "com.discordapp") {
-				name = e
-				break
-			}
-		}
+		name := getFlatpakAppId(di.path)
 
 		Log.Debug("This is a flatpak. Trying to grant the Flatpak access to", FilesDir+"...")
 
